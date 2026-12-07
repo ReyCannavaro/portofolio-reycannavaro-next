@@ -116,6 +116,8 @@ async function fetchContributionsForYear(year: number) {
   );
 }
 
+const EXCLUDED_LANGUAGES = new Set(["HTML", "CSS"]);
+
 async function fetchLanguages(repos: Record<string, unknown>[]) {
   const langBytes: Record<string, number> = {};
 
@@ -129,6 +131,7 @@ async function fetchLanguages(repos: Record<string, unknown>[]) {
         if (!res.ok) return;
         const data: Record<string, number> = await res.json();
         for (const [lang, bytes] of Object.entries(data)) {
+          if (EXCLUDED_LANGUAGES.has(lang)) continue;
           langBytes[lang] = (langBytes[lang] || 0) + bytes;
         }
       } catch {

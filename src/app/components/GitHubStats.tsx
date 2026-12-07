@@ -77,122 +77,65 @@ function isGitHubData(value: unknown): value is GitHubData {
 }
 
 const LEVEL_STYLE = [
-  { bg: "#161b22", border: "rgba(255,255,255,0.05)" },
-  { bg: "#0e2a4a", border: "rgba(96,165,250,0.25)"  },
-  { bg: "#0a3d6b", border: "rgba(96,165,250,0.45)"  },
-  { bg: "#0d5fa3", border: "rgba(96,165,250,0.65)"  },
-  { bg: "#1c69d4", border: "rgba(96,165,250,0.9)"   },
+  { bg: "#141414", border: "rgba(255,255,255,0.06)" },
+  { bg: "#0c2d52", border: "rgba(0,102,177,0.35)"   },
+  { bg: "#0066b1", border: "rgba(28,105,212,0.55)"  },
+  { bg: "#1c69d4", border: "rgba(96,165,250,0.75)"  },
+  { bg: "#60a5fa", border: "rgba(147,197,253,0.95)" },
 ];
 
-const DRL = "#0066b1";
-const DRL_BRIGHT = "#60a5fa";
+const M_BLUE = "#0066b1";
+const M_BLUE_BRIGHT = "#60a5fa";
 
-function getTier(count: number) {
-  if (count >= 30) return 3;
-  if (count >= 20) return 2;
-  if (count >= 10) return 1;
-  return 0;
+function getBrightnessLevel(value: number, max: number): number {
+  if (value <= 0 || max <= 0) return 0;
+  const ratio = value / max;
+  if (ratio >= 0.75) return 4;
+  if (ratio >= 0.5) return 3;
+  if (ratio >= 0.25) return 2;
+  return 1;
 }
 
 function collapseLanguages(langs: LangData[]): LangData[] {
-  if (langs.length <= 5) return langs;
-  const top = langs.slice(0, 5);
-  const othersBytes = langs.slice(5).reduce((s, l) => s + l.bytes, 0);
-  const totalBytes  = langs.reduce((s, l) => s + l.bytes, 0);
-  const othersPerc  = Math.round((othersBytes / totalBytes) * 100);
+  const filtered = langs.filter((l) => l.name !== "HTML" && l.name !== "CSS");
+  if (!filtered.length) return [];
+  const totalBytes = filtered.reduce((s, l) => s + l.bytes, 0);
+  if (totalBytes <= 0) return [];
+
+  const normalized = filtered.map((l) => ({
+    ...l,
+    percentage: Math.round((l.bytes / totalBytes) * 100),
+  })).filter((l) => l.percentage > 0);
+
+  if (normalized.length <= 5) return normalized;
+  const top = normalized.slice(0, 5);
+  const othersBytes = normalized.slice(5).reduce((s, l) => s + l.bytes, 0);
+  const othersPerc = Math.round((othersBytes / totalBytes) * 100);
   const topSum = top.reduce((s, l) => s + l.percentage, 0);
-  const diff   = 100 - topSum - othersPerc;
+  const diff = 100 - topSum - othersPerc;
   if (top.length > 0) top[0] = { ...top[0], percentage: top[0].percentage + diff };
   return [...top, { name: "Others", percentage: othersPerc, bytes: othersBytes }];
 }
 
-function TierCell({ day }: { day: { date: string; count: number; level: number; inYear: boolean } }) {
-  const tier = getTier(day.count);
+function ContribCell({ day }: { day: { date: string; count: number; level: number; inYear: boolean } }) {
   const base = LEVEL_STYLE[day.level] || LEVEL_STYLE[0];
   const label = `${day.date}: ${day.count} contribution${day.count !== 1 ? "s" : ""}`;
 
-  if (tier === 0) {
-    return (
-      <div
-        title={day.inYear ? label : ""}
-        style={{
-          width: 10, height: 10, borderRadius: 2, flexShrink: 0,
-          background: base.bg, border: `1px solid ${base.border}`,
-          transition: "transform 0.1s",
-        }}
-        onMouseEnter={e => { if (day.inYear) (e.currentTarget as HTMLDivElement).style.transform = "scale(1.5)"; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = "scale(1)"; }}
-      />
-    );
-  }
-
-  if (tier === 1) {
-    return (
-      <div title={label} style={{ width: 10, height: 10, flexShrink: 0, position: "relative" }}>
-        <div style={{
-          width: 10, height: 10, borderRadius: 2,
-          background: DRL_BRIGHT,
-          border: `1px solid rgba(96,165,250,0.9)`,
-          animation: "warmPulse 2.5s ease-in-out infinite",
-        }} />
-      </div>
-    );
-  }
-
-  if (tier === 2) {
-    return (
-      <div title={label} style={{
-        width: 10, height: 10, flexShrink: 0,
-        position: "relative", display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        <div style={{
-          position: "absolute", left: "50%", top: "50%",
-          width: 16, height: 16,
-          border: `1px solid rgba(96,165,250,0.45)`,
-          borderRadius: 1,
-          animation: "diamondRing 1.8s ease-out infinite",
-          pointerEvents: "none",
-        }} />
-        <div style={{
-          width: 9, height: 9,
-          background: DRL_BRIGHT,
-          border: `1.5px solid rgba(147,197,253,1)`,
-          borderRadius: 1,
-          transform: "rotate(45deg)",
-          animation: "diamondSpin 4s linear infinite",
-          position: "relative", zIndex: 1, flexShrink: 0,
-        }} />
-      </div>
-    );
-  }
-
   return (
-    <div title={label} style={{
-      width: 10, height: 10, flexShrink: 0,
-      position: "relative", display: "flex", alignItems: "center", justifyContent: "center",
-    }}>
-      <div style={{
-        position: "absolute", left: "50%", top: "50%",
-        width: 18, height: 18, borderRadius: "50%",
-        border: `1px solid rgba(96,165,250,0.6)`,
-        animation: "drlRing 2s ease-out infinite",
-        pointerEvents: "none", zIndex: 0,
-      }} />
-      <div style={{
-        position: "absolute", left: "50%", top: "50%",
-        width: 18, height: 18, borderRadius: "50%",
-        border: `1px solid rgba(96,165,250,0.35)`,
-        animation: "drlRing 2s ease-out infinite 1s",
-        pointerEvents: "none", zIndex: 0,
-      }} />
-      <div style={{
-        width: 10, height: 10, borderRadius: 2,
-        background: DRL,
-        border: `1px solid rgba(96,165,250,0.95)`,
-        animation: "drlPulse 2s ease-in-out infinite",
-        position: "relative", zIndex: 1, flexShrink: 0,
-      }} />
-    </div>
+    <div
+      title={day.inYear ? label : ""}
+      style={{
+        width: 10,
+        height: 10,
+        borderRadius: 0,
+        flexShrink: 0,
+        background: base.bg,
+        border: `1px solid ${base.border}`,
+        transition: "transform 0.1s ease",
+      }}
+      onMouseEnter={e => { if (day.inYear) (e.currentTarget as HTMLDivElement).style.transform = "scale(1.35)"; }}
+      onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = "scale(1)"; }}
+    />
   );
 }
 
@@ -249,8 +192,8 @@ function ActivityLineChart({ days }: { days: ContribDay[] }) {
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: "block" }} aria-label="Grafik aktivitas mingguan GitHub">
           <defs>
             <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={DRL_BRIGHT} stopOpacity="0.2" />
-              <stop offset="100%" stopColor={DRL_BRIGHT} stopOpacity="0" />
+              <stop offset="0%" stopColor={M_BLUE_BRIGHT} stopOpacity="0.2" />
+              <stop offset="100%" stopColor={M_BLUE_BRIGHT} stopOpacity="0" />
             </linearGradient>
           </defs>
           {ySteps.map((val, i) => {
@@ -263,23 +206,19 @@ function ActivityLineChart({ days }: { days: ContribDay[] }) {
             );
           })}
           <path d={areaD} fill="url(#areaGrad)" />
-          <path d={pathD} fill="none" stroke={DRL_BRIGHT} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+          <path d={pathD} fill="none" stroke={M_BLUE_BRIGHT} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
           {pts.map((p, i) => {
-            const tier = getTier(p.total);
-            const r = tier >= 2 ? 4 : tier === 1 ? 3.5 : 2.5;
-            const fill = tier === 3 ? DRL : tier >= 1 ? DRL_BRIGHT : "#161b22";
-            const stroke = tier >= 1 ? DRL_BRIGHT : "rgba(96,165,250,0.4)";
+            const lvl = getBrightnessLevel(p.total, maxVal);
+            const style = LEVEL_STYLE[lvl];
             return (
-              <g key={i}>
-                {tier >= 2 && <circle cx={p.x} cy={p.y} r={r + 3} fill="none" stroke={stroke} strokeWidth={1} opacity={0.3} />}
-                <circle
-                  cx={p.x} cy={p.y} r={r}
-                  fill={fill} stroke={stroke} strokeWidth={tier >= 1 ? 1.5 : 1}
-                  style={{ cursor: "pointer" }}
-                  onMouseEnter={() => setTooltip({ x: p.x, y: p.y, label: p.label, value: p.total })}
-                  onMouseLeave={() => setTooltip(null)}
-                />
-              </g>
+              <circle
+                key={i}
+                cx={p.x} cy={p.y} r={3}
+                fill={style.bg} stroke={M_BLUE_BRIGHT} strokeWidth={1.2}
+                style={{ cursor: "pointer" }}
+                onMouseEnter={() => setTooltip({ x: p.x, y: p.y, label: p.label, value: p.total })}
+                onMouseLeave={() => setTooltip(null)}
+              />
             );
           })}
           {pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1).map((p, i) => (
@@ -287,8 +226,8 @@ function ActivityLineChart({ days }: { days: ContribDay[] }) {
           ))}
           {tooltip && (
             <g>
-              <rect x={Math.min(tooltip.x + 6, W - 76)} y={tooltip.y - 26} width={70} height={20} rx={3} fill="#1c2128" stroke={`rgba(96,165,250,0.4)`} strokeWidth={1} />
-              <text x={Math.min(tooltip.x + 6, W - 76) + 35} y={tooltip.y - 12} fontSize={9} fill={DRL_BRIGHT} textAnchor="middle" fontWeight={700}>{tooltip.label}: {tooltip.value}</text>
+              <rect x={Math.min(tooltip.x + 6, W - 76)} y={tooltip.y - 26} width={70} height={20} rx={0} fill="#141414" stroke="rgba(96,165,250,0.5)" strokeWidth={1} />
+              <text x={Math.min(tooltip.x + 6, W - 76) + 35} y={tooltip.y - 12} fontSize={9} fill={M_BLUE_BRIGHT} textAnchor="middle" fontWeight={700}>{tooltip.label}: {tooltip.value}</text>
             </g>
           )}
         </svg>
@@ -301,40 +240,19 @@ function ActivityLineChart({ days }: { days: ContribDay[] }) {
         <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 44 }}>
           {monthly.map((m, i) => {
             const h = Math.max((m.total / maxMonthly) * 38, 2);
-            const tier = getTier(m.total);
-            const bg = tier === 3 ? DRL : tier === 2 ? DRL_BRIGHT : tier === 1 ? "#0a3d6b" : "#0e2a4a";
-            const border = tier >= 1 ? `rgba(96,165,250,0.6)` : `rgba(96,165,250,0.15)`;
-            const shadow = tier === 3 ? `0 0 6px rgba(0,102,177,0.6)` : tier === 2 ? `0 0 4px rgba(96,165,250,0.4)` : "none";
+            const lvl = getBrightnessLevel(m.total, maxMonthly);
+            const style = LEVEL_STYLE[lvl];
             return (
               <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
                 <div
                   title={`${m.label}: ${m.total}`}
-                  style={{ width: "100%", height: h, background: bg, borderRadius: "2px 2px 0 0", border: `1px solid ${border}`, boxShadow: shadow, transition: "all 0.2s", cursor: "default" }}
+                  style={{ width: "100%", height: h, background: style.bg, borderRadius: 0, border: `1px solid ${style.border}`, transition: "background 0.2s", cursor: "default" }}
                 />
                 <span style={{ fontSize: 7, color: "rgba(255,255,255,0.4)" }}>{m.label.slice(0, 1)}</span>
               </div>
             );
           })}
         </div>
-      </div>
-
-      <div style={{ marginTop: 14, display: "flex", gap: 16, flexWrap: "wrap" }}>
-        {[
-          { tier: 1, label: "Warm (10–19)",    color: DRL_BRIGHT, shape: "square" },
-          { tier: 2, label: "Diamond (20–29)", color: DRL_BRIGHT, shape: "diamond" },
-          { tier: 3, label: "DRL (30+)",       color: DRL,        shape: "square" },
-        ].map(t => (
-          <div key={t.tier} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <div style={{
-              width: 8, height: 8, flexShrink: 0,
-              background: t.color,
-              borderRadius: t.shape === "diamond" ? 1 : 2,
-              transform: t.shape === "diamond" ? "rotate(45deg)" : "none",
-              border: `1px solid ${t.color}`,
-            }} />
-            <span style={{ fontSize: 10, color: "var(--muted)", fontWeight: 300 }}>{t.label}</span>
-          </div>
-        ))}
       </div>
     </div>
   );
@@ -394,9 +312,6 @@ function ContributionGraph({ days, year }: { days: ContribDay[]; year: number })
   });
 
   const totalContribs = days.reduce((s, d) => s + d.count, 0);
-  const t1 = days.filter(d => getTier(d.count) === 1).length;
-  const t2 = days.filter(d => getTier(d.count) === 2).length;
-  const t3 = days.filter(d => getTier(d.count) === 3).length;
 
   return (
     <div>
@@ -404,32 +319,12 @@ function ContributionGraph({ days, year }: { days: ContribDay[]; year: number })
         <span style={{ fontSize: 11, color: "var(--muted)", fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
           {totalContribs.toLocaleString()} contributions in {year}
         </span>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          {t1 > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <div style={{ width: 8, height: 8, borderRadius: 2, background: DRL_BRIGHT, border: `1px solid rgba(96,165,250,0.9)`, animation: "warmPulse 2.5s ease-in-out infinite" }} />
-              <span style={{ fontSize: 9, color: "var(--muted)" }}>{t1}× warm</span>
-            </div>
-          )}
-          {t2 > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <div style={{ width: 8, height: 8, borderRadius: 1, background: DRL_BRIGHT, border: `1px solid rgba(96,165,250,0.9)`, transform: "rotate(45deg)" }} />
-              <span style={{ fontSize: 9, color: "var(--muted)" }}>{t2}× diamond</span>
-            </div>
-          )}
-          {t3 > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <div style={{ width: 8, height: 8, borderRadius: 2, background: DRL, border: `1px solid rgba(96,165,250,0.9)`, animation: "drlPulse 2s ease-in-out infinite" }} />
-              <span style={{ fontSize: 9, color: DRL_BRIGHT, fontWeight: 700, letterSpacing: "0.5px" }}>{t3}× drl</span>
-            </div>
-          )}
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ fontSize: 9, color: "var(--muted)" }}>Less</span>
-            {[0,1,2,3,4].map(l => (
-              <div key={l} style={{ width: 9, height: 9, borderRadius: 2, background: LEVEL_STYLE[l].bg, border: `1px solid ${LEVEL_STYLE[l].border}` }} />
-            ))}
-            <span style={{ fontSize: 9, color: "var(--muted)" }}>More</span>
-          </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <span style={{ fontSize: 9, color: "var(--muted)" }}>Less</span>
+          {[0,1,2,3,4].map(l => (
+            <div key={l} style={{ width: 9, height: 9, borderRadius: 0, background: LEVEL_STYLE[l].bg, border: `1px solid ${LEVEL_STYLE[l].border}` }} />
+          ))}
+          <span style={{ fontSize: 9, color: "var(--muted)" }}>More</span>
         </div>
       </div>
 
@@ -459,7 +354,7 @@ function ContributionGraph({ days, year }: { days: ContribDay[]; year: number })
                     if (day.level === -1) {
                       return <div key={day.date} style={{ width: 10, height: 10, flexShrink: 0 }} />;
                     }
-                    return <TierCell key={day.date} day={day} />;
+                    return <ContribCell key={day.date} day={day} />;
                   })}
                 </div>
               ))}
@@ -561,7 +456,6 @@ export default function GitHubStats() {
     : Array(4).fill({ value: "—", label: "" });
 
   const currentYear = new Date().getFullYear();
-  const t3count = data?.contributions.filter(d => getTier(d.count) === 3).length ?? 0;
 
   return (
     <section id="github" ref={ref} style={{ background: "var(--surface-soft)", padding: "var(--space-section) 0" }}>
@@ -625,12 +519,6 @@ export default function GitHubStats() {
                   <div style={{ fontSize: 22, fontWeight: 700, color: "var(--on-dark)" }}>{data.user.followers}</div>
                   <div className="label-upper" style={{ fontSize: 9, color: "var(--muted)", marginTop: 2 }}>Followers</div>
                 </div>
-                {t3count > 0 && (
-                  <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 7, padding: "5px 12px", background: `rgba(96,165,250,0.08)`, border: `1px solid rgba(96,165,250,0.25)`, borderRadius: 0 }}>
-                    <div style={{ width: 8, height: 8, borderRadius: 2, background: DRL, border: `1px solid rgba(96,165,250,0.9)`, animation: "drlPulse 2s ease-in-out infinite" }} />
-                    <span style={{ fontSize: 10, color: DRL_BRIGHT, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase" }}>{t3count} DRL DAY{t3count > 1 ? "S" : ""}</span>
-                  </div>
-                )}
               </div>
             )}
 
@@ -675,26 +563,6 @@ export default function GitHubStats() {
 
       <style>{`
         @keyframes shimmer { 0%,100%{opacity:.4} 50%{opacity:.7} }
-        @keyframes warmPulse {
-          0%,100% { transform: scale(1); opacity: 0.85; }
-          50%      { transform: scale(1.15); opacity: 1; }
-        }
-        @keyframes diamondSpin {
-          from { transform: rotate(45deg); }
-          to   { transform: rotate(405deg); }
-        }
-        @keyframes diamondRing {
-          0%   { transform: translate(-50%,-50%) rotate(45deg) scale(1);   opacity: 0.5; }
-          100% { transform: translate(-50%,-50%) rotate(45deg) scale(2.2); opacity: 0; }
-        }
-        @keyframes drlPulse {
-          0%,100% { transform: scale(1); opacity: 0.9; }
-          50%     { transform: scale(1.2); opacity: 1; }
-        }
-        @keyframes drlRing {
-          0%   { transform: translate(-50%,-50%) scale(0.7); opacity: 0.7; }
-          100% { transform: translate(-50%,-50%) scale(2.0); opacity: 0; }
-        }
         @media (max-width: 768px) {
           .github-stat-grid { grid-template-columns: repeat(2,1fr) !important; }
           .github-main-grid { grid-template-columns: 1fr !important; }
