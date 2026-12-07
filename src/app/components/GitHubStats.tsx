@@ -231,12 +231,18 @@ function ActivityLineChart({ days }: { days: ContribDay[] }) {
           {pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1).map((p, i) => (
             <text key={i} x={p.x} y={H - 4} fontSize={8} fill="rgba(255,255,255,0.4)" textAnchor="middle">{p.label}</text>
           ))}
-          {tooltip && (
-            <g>
-              <rect x={Math.min(tooltip.x + 6, W - 76)} y={tooltip.y - 26} width={70} height={20} rx={0} fill="#141414" stroke="rgba(96,165,250,0.5)" strokeWidth={1} />
-              <text x={Math.min(tooltip.x + 6, W - 76) + 35} y={tooltip.y - 12} fontSize={9} fill={M_BLUE_BRIGHT} textAnchor="middle" fontWeight={700}>{tooltip.label}: {tooltip.value}</text>
-            </g>
-          )}
+          {tooltip && (() => {
+            const boxW = 76;
+            const boxH = 20;
+            const tx = Math.max(PL, Math.min(tooltip.x - boxW / 2, W - PR - boxW));
+            const ty = tooltip.y < 30 ? tooltip.y + 8 : tooltip.y - boxH - 6;
+            return (
+              <g style={{ pointerEvents: "none" }}>
+                <rect x={tx} y={ty} width={boxW} height={boxH} rx={0} fill="#141414" stroke="rgba(96,165,250,0.5)" strokeWidth={1} />
+                <text x={tx + boxW / 2} y={ty + 13} fontSize={9} fill={M_BLUE_BRIGHT} textAnchor="middle" fontWeight={700}>{tooltip.label}: {tooltip.value}</text>
+              </g>
+            );
+          })()}
         </svg>
       </div>
 
