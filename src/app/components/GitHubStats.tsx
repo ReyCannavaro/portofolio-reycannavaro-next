@@ -174,7 +174,12 @@ function ActivityLineChart({ days }: { days: ContribDay[] }) {
     ...d,
   }));
 
-  const pathD = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+  const pathD = pts.reduce((acc, p, i) => {
+    if (i === 0) return `M ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    const prev = pts[i - 1];
+    const cx = ((prev.x + p.x) / 2).toFixed(1);
+    return `${acc} C ${cx} ${prev.y.toFixed(1)}, ${cx} ${p.y.toFixed(1)}, ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  }, "");
   const areaD = `${pathD} L ${pts[pts.length - 1].x.toFixed(1)} ${(PT + chartH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(PT + chartH).toFixed(1)} Z`;
   const ySteps = [0, Math.round(maxVal / 2), maxVal];
   const maxMonthly = Math.max(...monthly.map(m => m.total), 1);
