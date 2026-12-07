@@ -96,24 +96,27 @@ function getBrightnessLevel(value: number, max: number): number {
 }
 
 function collapseLanguages(langs: LangData[]): LangData[] {
-  const filtered = langs.filter((l) => l.name !== "HTML" && l.name !== "CSS");
+  const filtered = langs
+    .filter((l) => l.name !== "HTML" && l.name !== "CSS")
+    .sort((a, b) => b.bytes - a.bytes)
+    .slice(0, 6);
   if (!filtered.length) return [];
+
   const totalBytes = filtered.reduce((s, l) => s + l.bytes, 0);
   if (totalBytes <= 0) return [];
 
-  const normalized = filtered.map((l) => ({
-    ...l,
-    percentage: Math.round((l.bytes / totalBytes) * 100),
-  })).filter((l) => l.percentage > 0);
+  const result = filtered
+    .map((l) => ({
+      ...l,
+      percentage: Math.max(1, Math.round((l.bytes / totalBytes) * 100)),
+    }));
 
-  if (normalized.length <= 5) return normalized;
-  const top = normalized.slice(0, 5);
-  const othersBytes = normalized.slice(5).reduce((s, l) => s + l.bytes, 0);
-  const othersPerc = Math.round((othersBytes / totalBytes) * 100);
-  const topSum = top.reduce((s, l) => s + l.percentage, 0);
-  const diff = 100 - topSum - othersPerc;
-  if (top.length > 0) top[0] = { ...top[0], percentage: top[0].percentage + diff };
-  return [...top, { name: "Others", percentage: othersPerc, bytes: othersBytes }];
+  const sum = result.reduce((s, l) => s + l.percentage, 0);
+  if (sum !== 100 && result.length > 0) {
+    result[0] = { ...result[0], percentage: result[0].percentage + (100 - sum) };
+  }
+
+  return result;
 }
 
 function ContribCell({ day }: { day: { date: string; count: number; level: number; inYear: boolean } }) {
@@ -387,16 +390,15 @@ function LanguageBar({ languages }: { languages: LangData[] }) {
         {collapsed.map((l, i) => {
           const color = LANG_COLORS[l.name] || "#666";
           const isHov = hovered === l.name;
-          const isOthers = l.name === "Others";
           return (
             <div
               key={l.name}
-              style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", background: isHov ? "rgba(255,255,255,0.04)" : "transparent", border: `1px solid ${isHov ? "rgba(255,255,255,0.1)" : "transparent"}`, borderRadius: 2, transition: "all 0.15s", cursor: "default", opacity: isOthers ? 0.6 : 1 }}
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", background: isHov ? "rgba(255,255,255,0.04)" : "transparent", border: `1px solid ${isHov ? "rgba(255,255,255,0.1)" : "transparent"}`, borderRadius: 0, transition: "all 0.15s", cursor: "default" }}
               onMouseEnter={() => setHovered(l.name)}
               onMouseLeave={() => setHovered(null)}
             >
               <span style={{ fontSize: 10, color: "var(--muted)", fontWeight: 700, width: 14, textAlign: "right", flexShrink: 0 }}>{String(i + 1).padStart(2, "0")}</span>
-              <div style={{ width: 8, height: 8, borderRadius: isOthers ? 2 : "50%", flexShrink: 0, background: color, boxShadow: isHov ? `0 0 8px ${color}` : "none", transition: "box-shadow 0.2s" }} />
+              <div style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: color, boxShadow: isHov ? `0 0 8px ${color}` : "none", transition: "box-shadow 0.2s" }} />
               <span style={{ fontSize: 12, color: isHov ? "var(--on-dark)" : "var(--body)", fontWeight: isHov ? 700 : 300, flex: 1, transition: "color 0.15s" }}>{l.name}</span>
               <div style={{ width: 48, height: 3, background: "rgba(255,255,255,0.07)", borderRadius: 2, overflow: "hidden", flexShrink: 0 }}>
                 <div style={{ height: "100%", width: `${l.percentage}%`, background: color, borderRadius: 2, opacity: isHov ? 1 : 0.7, transition: "opacity 0.2s" }} />
