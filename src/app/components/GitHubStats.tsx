@@ -84,7 +84,6 @@ const LEVEL_STYLE = [
   { bg: "#60a5fa", border: "rgba(147,197,253,0.95)" },
 ];
 
-const M_BLUE = "#0066b1";
 const M_BLUE_BRIGHT = "#60a5fa";
 
 function getBrightnessLevel(value: number, max: number): number {
